@@ -3,15 +3,3 @@ defaults:
 
 name: allcts-msssim                 # The name of the dataset.
 samples: 1000       # The number of pairs to sample from the dataset to generate the ms-ssim.
-
-# root_dir: data/allcts-051-512-gen   # The directory where your dataset is located.
-# metadata_name: metadata.csv
-
-# resample: 1 # This parameter is used to resize the images in the dataset to a specific scale reduction.
-# image_channels: 1   # The number of channels in the images (e.g., 1 for grayscale images, 3 for RGB images).
-# binarize: True
-# rescale: True # If True, rescale to [-1,1]. If False, stays in range [0,1]
-
-# split: train-val # This parameter specifies which part of the dataset to use (e.g., 'all', 'train', 'test', 'validation').
-
-# val_root_dir: data/allcts-global-128 # Present just for compatibility reasons

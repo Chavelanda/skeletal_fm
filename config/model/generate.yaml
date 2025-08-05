@@ -1,9 +1,10 @@
 seed: 1234 # The random seed for reproducibility.
 device: 'cuda'
 batch_size: 1 # The number of samples per batch.
-data_folder: data # The data directory. Data will be saved in data_folder + run_name
+data_folder: data # The data directory. Data will be saved in data_folder + dataset_folder
+dataset_folder: ???
 
-milestone: ??? # The milestone file to load the model state and parameters from.
+milestone: ??? # The denoiser milestone file to load the model state and parameters from.
 
 # Generation parameters
 timesteps: 300 # The number of timesteps for the diffusion process.
@@ -13,18 +14,6 @@ use_class_cond: True
 cond_scale: 1 # The scale of the conditioning input.
 class_idx:  # The class index for conditioning, if applicable. Leave empty for random conditioning
 
-name_prefix:  # The prefix for the name of the output files.
+name_prefix: ??? # The prefix for the name of the output files.
 
-n_samples: 10 # The number of samples to generate.
-
-save_encodings: False # If True encodings will be saved to data/run_name/encodings
-load_encodings:  # path to encodings to load from. If None, encodings will be generated.
-ae_path: # Path to autoencoder to change it from the automatically loaded one (used for noisy decoder)
-
-# Filtered generation parameters (1 for normal generation)
-m: 1      # How many latents are generated to get the farthest 
-train_latents: # Path to training latents
-
-wandb_entity: ??? # The Weights & Biases entity (user or team) under which the project is located.
-wandb_project: ??? # The name of the Weights & Biases project.
-run_name: ??? # The name of the current run.
+n_samples: ??? # The number of samples to generate.

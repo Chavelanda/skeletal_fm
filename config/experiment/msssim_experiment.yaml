@@ -1,0 +1,13 @@
+# @package _global_
+defaults:
+  - override /model: msssim
+  - override /dataset: allcts-msssim
+
+dataset: # Train dataset is the one used for MSSSIM calculation
+  root_dir: ???
+  split: train
+
+model:
+  wandb_entity: ???
+  wandb_project: ???
+  run_name: ???

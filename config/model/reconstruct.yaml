@@ -1,6 +1,6 @@
-num_workers: 16
+num_workers: 8
 
-accelerator: cuda
+accelerator: cuda:0
 
-checkpoint_path: ???
+checkpoint_path: ??? # Path to the autoencoder checkpoint to be used for reconstruction.
 

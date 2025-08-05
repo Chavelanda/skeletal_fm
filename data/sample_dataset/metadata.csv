@@ -1,0 +1,6 @@
+name,quality,info,split
+SAMPLE1,3,,train
+SAMPLE2,4,,test
+SAMPLE3,2,,train
+SAMPLE4,4,,train
+SAMPLE5,5,,train

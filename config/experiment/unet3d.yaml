@@ -1,0 +1,24 @@
+# @package _global_
+defaults:
+  - override /model: denoiser
+  - override /dataset: allcts
+
+model:
+  devices: 1
+  num_workers: 8
+  batch_size: 1
+
+  autoencoder_ckpt: ???
+
+  diffusion_d: 94
+  diffusion_h: 73
+  diffusion_w: 105
+
+  load_milestone: 
+
+  wandb_entity: ???
+  wandb_project: ???
+  run_name: ???
+
+dataset:
+  resample: 1.22

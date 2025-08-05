@@ -1,0 +1,14 @@
+# @package _global_
+defaults:
+  - override /model: fid_precision_recall
+  - override /dataset: allcts
+
+dataset: # Val dataset for FID, Precision and Recall is the generated dataset. Train is the real one.
+  val_root_dir: ??? # The root directory for the synthetic dataset.
+  val_split: all
+
+
+model:
+  wandb_entity: ???
+  wandb_project: ???
+  run_name: ???

@@ -1,0 +1,44 @@
+seed: 1234
+batch_size: 1
+num_workers: 16
+
+accelerator: cuda
+devices: 1
+model_parallelism: False
+accumulate_grad_batches: 1
+default_root_dir: checkpoints/autoencoder
+default_root_dir_postfix: ''
+resume: False
+checkpoint_path: 
+
+max_steps: 150000
+max_epochs: -1
+precision: 16-mixed
+gradient_clip_val: 1.0
+
+embedding_dim: 8 # Dimension of each code 
+n_codes: 16384 # Number of codes in the codebook
+n_hiddens: 16  # Number of channels of the input in the first conv before encoding 
+lr: 1e-5
+downsample: [4, 4, 4] # downsample factor for each dimension
+
+restart_thres: 1.0
+no_random_restart: False
+norm_type: group
+num_groups: 16
+padding_type: replicate
+
+l1_weight: 1.0
+perceptual_weight: 0.0
+
+disc_channels: 64
+disc_layers: 3
+discriminator_iter_start: -1 # With -1 we have a VQ-VAE
+disc_loss_type: hinge
+image_gan_weight: 1.0
+video_gan_weight: 1.0
+gan_feat_weight: 4.0
+
+wandb_entity: ???
+wandb_project: ???
+run_name: ???

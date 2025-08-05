@@ -1,0 +1,9 @@
+batch_size: 2 # The number of samples per batch during activations calculation.
+num_workers: 1 # The number of worker processes for data loading.
+
+cuda: true # A boolean indicating whether to use CUDA for computation.
+
+wandb_entity: ???
+wandb_project: ???
+run_name: ???
+

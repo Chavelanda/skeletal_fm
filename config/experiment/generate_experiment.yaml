@@ -1,0 +1,18 @@
+# @package _global_
+defaults:
+  - override /model: generate
+  - override /dataset: allcts
+
+model:
+  batch_size: 1
+
+  milestone: ??? # Path to the denoiser checkpoint to be used for generation.
+  timesteps: 300
+
+  dataset_folder: synthetic_dataset
+
+  name_prefix: synthetic
+
+  class_idx:
+
+  n_samples: ???

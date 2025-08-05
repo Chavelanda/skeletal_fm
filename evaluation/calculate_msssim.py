@@ -1,12 +1,11 @@
-import os
 import hydra
-from omegaconf import DictConfig, OmegaConf, open_dict
+from omegaconf import DictConfig, OmegaConf
 
 from tqdm import tqdm
 import wandb
 import torch
 
-from evaluation.pytorch_ssim.ssim import MSSSIM_3d
+from evaluation.ssim import MSSSIM_3d
 from dataset.get_dataset import get_dataset
 
 @hydra.main(config_path='../config', config_name='base_cfg', version_base=None)

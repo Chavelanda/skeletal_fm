@@ -1,85 +1,85 @@
-# Medical Diffusion
+# Flow Matching for 3D Craniofacial Skeletal Data Generation
 
-This repository contains the code to our paper "Medical Diffusion: Denoising Diffusion Probabilistic Models for 3D Medical Image Synthesis"
-(see https://arxiv.org/abs/2211.03364).
+![Qualitative comparison](assets/qualitative.png)
 
-![Generated Samples by our Medical Diffusion model](assets/generated_samples.gif)
+This repository contains the code of our paper "Flow Matching for 3D Craniofacial Skeletal Data Generation". To test the code and its functioning we provide a small sample_dataset, a subset of CQ500 (Chilamkurthy et al.), pre-processed as described in the paper. 
 
-# System Requirements
-This code has been tested on Ubuntu 20.04 and an NVIDIA Quadro RTX 6000 GPU. Furthermore it was developed using Python v3.8.
+![architecture](assets/architecture.png)
 
-# Setup
-In order to run our model, we suggest you create a virtual environment 
+## System Requirements
+This code has been tested on Ubuntu 20.04 and Ubuntu XXYY using NVIDIA GeForce RTX 3090 GPUs and NVIDIA Ampere A100 GPUs. It was developed using Python 3.11.
+
+## Setup
+Create a Python virtual environment
+
 ```
-conda create -n medicaldiffusion python=3.8
+python -m venv venv
 ``` 
-and activate it with 
+Activate it with 
 ```
-conda activate medicaldiffusion
+source .venv/bin/activate
 ```
-Subsequently, download and install the required libraries by running 
+Install pytorch 2.1.0 for the appropriate CUDA version following the [offical documentation](https://pytorch.org/get-started/previous-versions/).
+
+Install the requirements specified in *requirements.txt* with
 ```
 pip install -r requirements.txt
 ```
 
-# Training
-Once all libraries are installed and the datasets have been downloaded, you are ready to train the model:
+## Training
+The model has to be trained in two stages: first the autoencoder, then the denoiser. 
 
-First, we need to train the three-dimensional VQ-GAN model. To do so in the BraTS dataset, you can run the following command:
+The training configurations in the config folder contain the hyperparameters used to train the best model described in the paper. It is possible to run experiments modifying the existing experiment configurations or by adding new experiment configuration files. Have a look at [Hydra documentation](https://hydra.cc/docs/patterns/configuring_experiments/) to get a feel of the workflow. 
 
-```
-PL_TORCH_DISTRIBUTED_BACKEND=gloo python train/train_vqgan.py dataset=brats dataset.root_dir=<INSERT_PATH_TO_BRATS_DATASET> model=vq_gan_3d model.gpus=1 model.default_root_dir_postfix='flair' model.precision=16 model.embedding_dim=8 model.n_hiddens=16 model.downsample=[2,2,2] model.num_workers=32 model.gradient_clip_val=1.0 model.lr=3e-4 model.discriminator_iter_start=10000 model.perceptual_weight=4 model.image_gan_weight=1 model.video_gan_weight=1 model.gan_feat_weight=4 model.batch_size=2 model.n_codes=16384 model.accumulate_grad_batches=1 
-```
-Note that you need to provide the path to the dataset (e.g. ```dataset.root_dir='/data/BraTS/BraTS 2020'```) to successfully run the command.
+Before training the models you need to fill the experimental config (config/experiment/[config_file].yaml) appropriately, where it is required by the symbol *???* (e.g. specifying your wandb account for logging).
 
-To train the diffusion model in the latent space of the previously trained VQ-GAN model, you need to run the following command
-```
-python train/train_ddpm.py model=ddpm dataset=brats model.results_folder_postfix='flair' model.vqgan_ckpt=<INSERT_PATH_TO_CHECKPOINT> model.diffusion_img_size=32 model.diffusion_depth_size=32 model.diffusion_num_channels=8 model.dim_mults=[1,2,4,8] model.batch_size=10 model.gpus=1
-```
-Where you again need to specify the path to the VQ-GAN checkpoint from before (e.g. ```model.vqgan_ckpt='/home/<user>/Desktop/medicaldiffusion/checkpoints/vq_gan/BRATS/flair/lightning_logs/version_0/checkpoints/latest_checkpoint.ckpt'```)
-
-# Train on your own dataset
-To simpify the dataloading for your own dataset, we provide a default dataset that simply requires the path to the folder with your NifTI images inside, i.e.
-
-    root_dir/					# Path to the folder that contains the images
-    ├── img1.nii                # The name of the NifTI file is not important
-    ├── img2.nii                    
-    ├── img3.nii                     
-    ├── ...                    
-
-All you need to do now is just specify the path to this root directory the way we have dealt with it before, i.e.,
+Train the autoencoder running:
 
 ```
-PL_TORCH_DISTRIBUTED_BACKEND=gloo python train/train_vqgan.py dataset=default dataset.root_dir=<INSERT_PATH_TO_ROOT_DIRECTORY> model=vq_gan_3d model.gpus=1 model.default_root_dir_postfix='own_dataset' model.precision=16 model.embedding_dim=8 model.n_hiddens=16 model.downsample=[2,2,2] model.num_workers=32 model.gradient_clip_val=1.0 model.lr=3e-4 model.discriminator_iter_start=10000 model.perceptual_weight=4 model.image_gan_weight=1 model.video_gan_weight=1 model.gan_feat_weight=4 model.batch_size=2 model.n_codes=16384 model.accumulate_grad_batches=1 
+python -m train.train_autoencoder +experiment=vqvae
 ```
-Note that you need to provide the path to the dataset (e.g. ```dataset.root_dir='/../../root_dir/'```) to successfully run the command.
+Note that you can change the configurations to change the resolution of the images and many other hypeparameters. Look at *config/dataset/allcts.yaml* and *config/model/autoencoder.yaml* for all the options.
 
-To train the diffusion model in the latent space of the previously trained VQ-GAN model, you need to run the following command
+In the config there is an experiment named *vqvae_model_parallelism*. The difference w.r.t. *vqvae* is that this enables model parallelism, meaning that the model is split between 4 devices to be able to train larger images. This is the config we used to be able to train the autoencoder with 374x289x420 input images.
+
+Train the denoiser running
 ```
-python train/train_ddpm.py model=ddpm dataset=default model.results_folder_postfix='own_dataset' model.vqgan_ckpt=<INSERT_PATH_TO_CHECKPOINT> model.diffusion_img_size=32 model.diffusion_depth_size=32 model.diffusion_num_channels=8 model.dim_mults=[1,2,4,8] model.batch_size=10 model.gpus=1
+python -m train.train_denoiser +experiment=unet3d
 ```
-Where you again need to specify the path to the VQ-GAN checkpoint from before (e.g. ```model.vqgan_ckpt='/home/<user>/Desktop/medicaldiffusion/checkpoints/vq_gan/DEFAULT/own_dataset/lightning_logs/version_0/checkpoints/latest_checkpoint.ckpt'```)
+Remember to update the unet3d experiment config to add the autoencoder checkpoint!
+Also in this case there are many hyperparameters. Look at *config/model/denoiser.yaml* to analyse them. You can change the training objective from Optimal Transport Flow Matching to DDPM by changing *scheduler_name*.
 
+## Inference
+You can use the trained models to generate synthetic images or, for testing purposes, to reconstruct a dataset with the autoencoder.
 
-# Citation
-To cite our work, please use
+To do inference with the trained autoencoder run
 ```
-@misc{https://doi.org/10.48550/arxiv.2211.03364,
-  doi = {10.48550/ARXIV.2211.03364},
-  url = {https://arxiv.org/abs/2211.03364},
-  author = {Khader, Firas and Mueller-Franzes, Gustav and Arasteh, Soroosh Tayebi and Han, Tianyu and Haarburger, Christoph and Schulze-Hagen, Maximilian and Schad, Philipp and Engelhardt, Sandy and Baessler, Bettina and Foersch, Sebastian and Stegmaier, Johannes and Kuhl, Christiane and Nebelung, Sven and Kather, Jakob Nikolas and Truhn, Daniel},
-  title = {Medical Diffusion - Denoising Diffusion Probabilistic Models for 3D Medical Image Generation},
-  publisher = {arXiv},
-  year = {2022},
-}
+python -m inference.reconstruct +experiment=reconstruct_experiment
+```
+Modify the checkpoint path and dataset path appropriately in the experiment config.
+
+To do inference with the generator, i.e. to generate synthetic samples run
+```
+python -m inference.generate +experiment=generate_experiment
+```
+Modify the checkpoint path and dataset path appropriately in the experiment config. You can choose the number of samples to generate and the class they are conditioned with.
+
+## Evaluation
+The generated datasets can be evaluated for different metrics: FID, MSSSIM, Precision and Recall.
+
+Before running FID, Precision and Recall evaluation you have to download the pretrained weights of Med3D from [the official repo](https://github.com/Tencent/MedicalNet/tree/master?tab=readme-ov-file), and save them in *evaluation/medicalnet/pretrain/resnet_50.pth*.
+
+To evaluate for FID run 
+```
+python -m evaluation.calculate_fid +experiment=fid_precision_recall_experiment
 ```
 
+To calculate Precision, Recall, Probabilistic Precision and Probabilistic Recall run 
+```
+python -m evaluation.calculate_precision_recall +experiment=fid_precision_recall_experiment
+```
 
-# Acknowledgement
-This code is heavily build on the following repositories:
-
-(1) https://github.com/SongweiGe/TATS
-
-(2) https://github.com/lucidrains/denoising-diffusion-pytorch
-
-(3) https://github.com/lucidrains/video-diffusion-pytorch
+To calculate the MSSSIM run 
+```
+python -m evaluation.calculate_msssim +experiment=msssim_experiment
+```

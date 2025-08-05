@@ -1,0 +1,14 @@
+# @package _global_
+defaults:
+  - override /model: reconstruct
+  - override /dataset: allcts
+
+dataset:
+  resample: 1.22
+
+  split: all
+  
+  save_path: data/reconstructed_images/reconstructed_dataset # The path where the reconstructed images will be saved.
+
+model:
+  checkpoint_path: ???

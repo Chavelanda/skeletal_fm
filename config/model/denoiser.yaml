@@ -1,0 +1,48 @@
+seed: 1234
+accelerator: 'cuda'
+devices: 1
+gradient_accumulate_every: 1 
+precision: 16-mixed
+batch_size: 1
+num_workers: 8
+train_lr: 5e-5
+
+autoencoder_ckpt: ???
+normalize_with_codebook_range: True # If False, set mu and std appropriately
+mu: 0.0
+std: 1.0
+
+backbone: 'unet'
+
+# Have to be derived from VQ-GAN Latent space dimensions -> normally ceil(dim/4) 
+diffusion_d: ???
+diffusion_h: ???
+diffusion_w: ???
+diffusion_num_channels: 8
+
+# Unet params
+dim: 32
+dim_mults: 
+
+results_folder: checkpoints/denoiser
+results_folder_postfix: ''
+load_milestone: 
+
+scheduler_name: fm # 'fm' for flow matching, 'ddpm' for ddpm scheduler
+timesteps: 300 # number of steps
+loss_type: l2 # L2 or L1
+train_num_steps: 200000 # total training steps
+ema_decay: 0.995 # exponential moving average decay
+
+check_val_every_n_epoch: 10
+sample: False # Sample during validation
+
+cond: True # Conditional training?
+use_class_cond: True # If true, one-hot class labels are embedded and used as conditioning. If false, condition is used as it is.
+null_cond_prob: 0.1 # Probability of using null condition
+
+wandb_entity: ???
+wandb_project: ???
+run_name: ???
+
+

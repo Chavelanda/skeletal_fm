@@ -1,20 +1,15 @@
 name: AllCTs
-root_dir: data/allcts-051-512
-resample: 2.3789
+root_dir: data/sample_dataset
+resample: 1
 image_channels: 1
 binarize: True
 rescale: True # If True, rescale to [-1,1]. If False, stays in range [0,1]
-
 metadata_name: metadata.csv
-split: train-val
+split: train
 qs: # Leave empty for no filtering. Write as list. E.g. [5] or [2,3,4,5]
 
-val_root_dir: data/allcts-051-512
-val_metadata_name: metadata.csv
+val_root_dir: data/sample_dataset
 val_split: test
-
-# To be specified for FID KID evaluation and VQVAE
-# TODO: remove -> Should be working now
-# d: 192
-# h: 148
-# w: 216
+# You can add other specific val parameters by using the prefix `val_` in the key.
+# E.g. val_resample, val_binarize, etc.
+# If you want to use the same parameters as the train dataset, just leave them out.

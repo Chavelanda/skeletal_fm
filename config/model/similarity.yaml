@@ -1,9 +1,0 @@
-num_workers: 8
-batch_size: 5
-
-checkpoint_path:  # Path to embedding model. If empty, calculates similarity on row data
-
-save_path: ??? # Path to folder where to save coefficients
-name: ??? # Name of the file
-
-accelerator: cuda

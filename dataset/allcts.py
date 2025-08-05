@@ -1,6 +1,7 @@
 import os
 from typing import List, Tuple, Union
 import mcubes
+import math
 
 import torch
 from torch.utils.data import Dataset
@@ -8,8 +9,7 @@ import torchio as tio
 import pandas as pd
 import numpy as np
 import nrrd
-
-from dataset.utils import show_item
+import matplotlib.pyplot as plt
 
 # shape (D, H, W)
 def build_mesh(voxels: np.ndarray, 
@@ -36,12 +36,37 @@ def build_mesh(voxels: np.ndarray,
 
     mcubes.export_obj(vertices, triangles, os.path.join(output_folder, name + '.obj'))
 
+def show_item(img, vmin=0, vmax=1, name='foo'):
+    img = np.rot90(img, k=1, axes=(0, 2))
+
+    # Get the slice index
+    middle_slice = img.shape[0] // 2
+
+    # Plot the middle slice from different perspectives
+    fig, axs = plt.subplots(1, 3, figsize=(15, 5))
+
+    # Axial view
+    axs[0].imshow(img[middle_slice, :, :], vmin=vmin, vmax=vmax, cmap='gray')
+    axs[0].set_title('Axial View')
+
+    # Sagittal view
+    axs[1].imshow(img[:, middle_slice, :], vmin=vmin, vmax=vmax, cmap='gray')
+    axs[1].set_title('Sagittal View')
+
+    # Coronal view
+    axs[2].imshow(img[:, :, middle_slice], vmin=vmin, vmax=vmax, cmap='gray')
+    axs[2].set_title('Coronal View')
+
+    # Show the plot
+    plt.savefig(f'{name}.png')
+    plt.show()
+
 
 class AllCTsDataset(Dataset):
 
     cond_dim = 5
 
-    def __init__(self, root_dir='data/AllCTs_nrrd_global', split='train', qs=None, 
+    def __init__(self, root_dir='data/sample_dataset', split='train', qs=None, 
                 binarize=False, rescale=True, resample=1, conditioned=True, metadata_name='metadata.csv'):
         
         assert split in ['all', 'train', 'val', 'test', 'train-val'], 'Invalid split: {}'.format(split)
@@ -74,7 +99,7 @@ class AllCTsDataset(Dataset):
         self.resample_transform = tio.Resample(self.resample)
 
         # Update sizes based on resample
-        self.d, self.h, self.w = self.resample_transform(torch.rand((1, self.original_d, self.original_h, self.original_w), dtype=torch.float32)).shape[1:]
+        self.d, self.h, self.w = (math.ceil(s / self.resample) for s in img.shape)
 
         # Binarize
         self.binarize = binarize
@@ -154,119 +179,29 @@ class AllCTsDataset(Dataset):
     
     @staticmethod
     def save(item_name: str, 
-             item: Union[torch.Tensor, np.ndarray], 
+             item: torch.Tensor, 
              save_path: str, 
              binarize: bool = True):
         
-        # Transform the item to numpy array
-        if isinstance(item, torch.Tensor):
-            item = item.to('cpu')
-            item = item.numpy()
-
+        item = item.to('cpu')
+        
         # Remove channel dimension if present
         if len(item.shape) > 3:
-            item = np.squeeze(item)
-
+            item = torch.squeeze(item)
+        
         #  min-max normalize to the range between 0 and 1 and binarize
-        item = (item - np.min(item)) / (np.max(item) - np.min(item))
+        item = (item - item.min()) / (item.max() - item.min())
         
         if binarize:
-            item = (item > 0.5).astype(float)
+            item = (item > 0.5).to(torch.float)
         
         save_path = os.path.join(save_path, item_name + '.nrrd')
         
-        nrrd.write(save_path, item)
-
-
-class AllCts_MSSSIM(AllCTsDataset):
-
-    def __init__(self, root_dir, split, resample=1, binarize=False, rescale=True, samples=1000, metadata_name='metadata.csv'):
-        super().__init__(root_dir=root_dir, split=split, resample=resample, binarize=binarize, rescale=rescale, conditioned=False, metadata_name=metadata_name)
-
-        self.samples = samples
-
-    def __len__(self):
-        return self.samples
-
-    def __getitem__(self, index):
-        index1 = np.random.randint(len(self.df))
-        index2 = np.random.randint(len(self.df))
-
-        img1 = super().__getitem__(index1)['data']
-        img2 = super().__getitem__(index2)['data']
-
-        return img1, img2
-
-
-class AllCTsDatasetSS(AllCTsDataset):
-    
-    def __init__(self, root_dir='data/AllCTs_nrrd_global', split='train', binarize=False, rescale=True,
-                 resample=1, metadata_name='metadata.csv',
-                 recon_root_dir=None, recon_metadata_name='metadata.csv'):
+        nrrd.write(save_path, item.numpy())
         
-        super().__init__(root_dir=root_dir, split=split, binarize=binarize, rescale=rescale, resample=resample, metadata_name=metadata_name)
-
-        # Define transforms
-        self.transforms = tio.Compose([
-        # tio.RandomAffine(scales=(0.03, 0.03, 0), degrees=(
-        # 0, 0, 3), translation=(4, 4, 0)),
-        tio.RandomFlip(axes=(0,), flip_probability=1),
-        ])
-
-        # Prepare recon data
-        if recon_root_dir is not None:
-            self.recon_root_dir = recon_root_dir
-            recon_dataset = AllCTsDataset(recon_root_dir, metadata_name=recon_metadata_name, split=split, binarize=binarize, resample=resample)
-            self.recon_df = recon_dataset.df
-            self.p_a = 1 # Probability to load the reconstructed image
-            self.p_b = 0 # Probability to flip the image
-        else:
-            # If reconstructions are not available, use input df (no transformation happening)
-            self.recon_root_dir = root_dir
-            self.recon_df = self.df
-            self.p_a = 0.
-            self.p_b = 1.
-
-    def __getitem__(self, index):
-        entry = self.df.iloc[index]
-        path = os.path.join(self.root_dir, entry['name'] + '.nrrd')
         
-        img, _ = nrrd.read(path)
-        img = torch.from_numpy(img)
-
-        img = img.unsqueeze(0).float()
-        img = self.resample_transform(img)
-
-        if self.binarize:
-            img = (img > 0.5).float()
-
-        if self.rescale:
-            #  min-max normalized to the range between -1 and 1
-            img = (img - img.min()) / (img.max() - img.min()) * 2 - 1
-
-        if np.random.rand() < self.p_a:       
-            # Load and process as for normal image the reconstructed one
-            recon_entry = self.recon_df.iloc[index]
-            recon_path = os.path.join(self.recon_root_dir, recon_entry['name'] + '.nrrd')
-            second_img = torch.from_numpy(nrrd.read(recon_path)[0])
-            second_img = self.resample_transform(second_img.unsqueeze(0).float())
-            if self.binarize:
-                second_img = (second_img > 0.5).float()
-            second_img = (second_img - second_img.min()) / (second_img.max() - second_img.min()) * 2 - 1
-            
-            # Possibly flip the image
-            if np.random.rand() < self.p_b:
-                second_img = self.transforms(second_img)
-        else:
-            second_img = self.transforms(img)
-
-        data = torch.stack((img, second_img), dim=0)
-        
-        return {'data': data}
-    
-
 class AllCTsDatasetUpsampling(AllCTsDataset):
-    def __init__(self, root_dir='data/AllCTs_nrrd_global', split='train', qs=None, binarize=False, rescale=True, resample=1, conditioned=True, metadata_name='metadata.csv'):
+    def __init__(self, root_dir='data/sample_dataset', split='train', qs=None, binarize=False, rescale=True, resample=1, conditioned=True, metadata_name='metadata.csv'):
         super().__init__(root_dir, split, qs, binarize, rescale, resample, conditioned, metadata_name)
 
     def __getitem__(self, index):
@@ -291,29 +226,21 @@ class AllCTsDatasetUpsampling(AllCTsDataset):
         return {'data': img, 'data_original': original_img}
 
 
-if __name__ == '__main__':
-    # dataset = AllCTsDatasetSS(root_dir='data/allcts-global-128', split='all', recon_root_dir='data/allcts-vqgan-07')
-    # print(len(dataset))
-    # img = dataset.__getitem__(0)['data']
-    # print(img.shape)
-    # matplotlib.image.imsave('foo1.png', img[0, 0, 64, :,:])
-    # matplotlib.image.imsave('foo2.png', img[1, 0, 64, :,:])
-    # print('fooed')
+class AllCts_MSSSIM(AllCTsDataset):
 
-    # dataset = AllCTsDatasetUpsampling(root_dir='data/allcts-051-512', split='train-val', resample=2.3789)
-    dataset = AllCTsDatasetUpsampling(root_dir='data/allcts-051-512-classifier-free-class-embedding-cond-scale-7-gen-testqs5', split='train-val', resample=2.3789)
-    print(dataset.d, dataset.h, dataset.w)
-    print(dataset.original_d, dataset.original_h, dataset.original_w)
-    print(dataset.input_df.head())
+    def __init__(self, root_dir, split, resample=1, binarize=False, rescale=True, samples=1000, metadata_name='metadata.csv'):
+        super().__init__(root_dir=root_dir, split=split, resample=resample, binarize=binarize, rescale=rescale, conditioned=False, metadata_name=metadata_name)
 
-    x_dict = dataset[0]
-    print(x_dict['data'].shape, x_dict['data_original'].shape, x_dict['cond'])
+        self.samples = samples
 
-    print(dataset.get_cond(5, random=True))
+    def __len__(self):
+        return self.samples
 
-    print(dataset.get_class_name_from_cond(x_dict['cond']))
+    def __getitem__(self, index):
+        index1 = np.random.randint(len(self.df))
+        index2 = np.random.randint(len(self.df))
 
-    # matplotlib.image.imsave('foo.png', img[0, 65])
+        img1 = super().__getitem__(index1)['data']
+        img2 = super().__getitem__(index2)['data']
 
-    # print('fooed again')
-    
+        return img1, img2

@@ -1,0 +1,19 @@
+# @package _global_
+defaults:
+  - override /model: autoencoder
+  - override /dataset: allcts-upsampling
+
+dataset:
+  resample: 1.22 # 1.22 corresponds to s=0.82 reported in the paper -> s = 1 / resample
+
+model:
+  batch_size: 1
+  num_workers: 8
+  devices: 1
+
+  resume: False
+  checkpoint_path: 
+
+  wandb_entity: ???
+  wandb_project: ???
+  run_name: ???
