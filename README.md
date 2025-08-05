@@ -2,12 +2,14 @@
 
 ![Qualitative comparison](assets/qualitative.jpg)
 
-This repository contains the code of our paper "Flow Matching for 3D Craniofacial Skeletal Data Generation". To test the code and its functioning we provide a small sample_dataset, a subset of CQ500 (Chilamkurthy et al.), pre-processed as described in the paper. 
+This repository contains the code of our paper "Flow Matching for 3D Craniofacial Skeletal Data Generation". To test the code and its functioning we provide a small sample_dataset, a subset of CQ500 (Chilamkurthy et al.), pre-processed as described in the paper.
+
+Below an image of the system architecture.
 
 ![architecture](assets/architecture.jpg)
 
 ## System Requirements
-This code has been tested on Ubuntu 20.04 and Ubuntu XXYY using NVIDIA GeForce RTX 3090 GPUs and NVIDIA Ampere A100 GPUs. It was developed using Python 3.11.
+This code has been tested on NVIDIA GeForce RTX 3090 GPUs and NVIDIA Ampere A100 GPUs. It was developed using Python 3.11.
 
 ## Setup
 Create a Python virtual environment
