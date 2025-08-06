@@ -3,6 +3,7 @@ defaults:
   - override /model: reconstruct
   - override /dataset: allcts
 
+# Changed train dataset config to change dataset to be reconstructed (root_dir)
 dataset:
   resample: 1.22
 

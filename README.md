@@ -15,7 +15,7 @@ This code has been tested on NVIDIA GeForce RTX 3090 GPUs and NVIDIA Ampere A100
 Create a Python virtual environment
 
 ```
-python -m venv venv
+python -m venv .venv
 ``` 
 Activate it with 
 ```
@@ -27,6 +27,8 @@ Install the requirements specified in *requirements.txt* with
 ```
 pip install -r requirements.txt
 ```
+
+Before using this repo I suggest to modify the .gitignore file uncommenting the *data/* folder. This was not ignored to upload a sample dataset.
 
 ## Training
 The model has to be trained in two stages: first the autoencoder, then the denoiser. 
@@ -80,6 +82,7 @@ To calculate Precision, Recall, Probabilistic Precision and Probabilistic Recall
 ```
 python -m evaluation.calculate_precision_recall +experiment=fid_precision_recall_experiment
 ```
+Note, for running Precision and Recall computation each dataset should contain at least 6 elements, so it will not be possible to use it with the sample dataset.
 
 To calculate the MSSSIM run 
 ```
